@@ -47,10 +47,40 @@ public class GameUtil {
             return false;
         }
         
-        userAnswer = userAnswer.trim();
-        correctAnswer = correctAnswer.trim();
+        String normalizedUser = normalizeAnswer(userAnswer);
+        String normalizedCorrect = normalizeAnswer(correctAnswer);
         
-        return userAnswer.equals(correctAnswer);
+        return normalizedUser.equals(normalizedCorrect);
+    }
+    
+    private static String normalizeAnswer(String answer) {
+        if (answer == null) {
+            return "";
+        }
+        
+        String normalized = answer.trim();
+        
+        normalized = fullWidthToHalfWidth(normalized);
+        
+        normalized = normalized.replaceAll("[\\s\\p{P}]", "");
+        
+        return normalized;
+    }
+    
+    private static String fullWidthToHalfWidth(String input) {
+        if (input == null || input.isEmpty()) {
+            return input;
+        }
+        
+        char[] charArray = input.toCharArray();
+        for (int i = 0; i < charArray.length; i++) {
+            if (charArray[i] == '\u3000') {
+                charArray[i] = ' ';
+            } else if (charArray[i] >= '\uFF01' && charArray[i] <= '\uFF5E') {
+                charArray[i] = (char) (charArray[i] - 65248);
+            }
+        }
+        return new String(charArray);
     }
     
     public static int calculateScore(boolean isCorrect, String difficulty) {

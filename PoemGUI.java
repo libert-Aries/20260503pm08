@@ -651,10 +651,12 @@ public class PoemGUI extends JFrame {
             String record = leaderboard.get(i);
             String[] parts = record.split("\\|");
             
-            if (parts.length >= 3) {
+            if (parts.length >= 2) {
                 String playerName = parts[0];
-                int score = Integer.parseInt(parts[1]);
-                int totalQuestions = Integer.parseInt(parts[2]);
+                int[] stats = PoemDataUtil.parseLeaderboardRecord(record);
+                int score = stats[0];
+                int correctCount = stats[1];
+                int totalQuestions = stats[2];
                 
                 String rank = "";
                 switch (i + 1) {
@@ -664,8 +666,7 @@ public class PoemGUI extends JFrame {
                     default: rank = "第" + (i + 1) + "名";
                 }
                 
-                int correctCount = totalQuestions;
-                double accuracy = (double) correctCount / totalQuestions * 100;
+                double accuracy = totalQuestions > 0 ? (double) correctCount / totalQuestions * 100 : 0;
                 
                 leaderboardTableModel.addRow(new Object[]{
                     rank,
