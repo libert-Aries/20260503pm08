@@ -59,10 +59,10 @@ public class PoemService {
     }
     
     public void finishGame() {
-        if (score > 0) {
-            PoemDataUtil.addToLeaderboard(playerName, score, totalQuestions);
-            PoemDataUtil.saveGameRecord(playerName, score, totalQuestions, wrongPoems);
-        }
+        int correctCount = totalQuestions - wrongPoems.size();
+        PoemDataUtil.addToLeaderboard(playerName, score, correctCount, totalQuestions);
+        PoemDataUtil.saveGameRecord(playerName, score, correctCount, totalQuestions, 
+                                     selectedDifficulty, wrongPoems);
     }
     
     public boolean addPoem(Poem poem) {

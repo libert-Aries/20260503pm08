@@ -126,9 +126,9 @@ public class PoemDataUtil {
         }
     }
     
-    public static boolean addToLeaderboard(String playerName, int score, int totalQuestions) {
+    public static boolean addToLeaderboard(String playerName, int score, int correctCount, int totalQuestions) {
         List<String> leaderboard = loadLeaderboard();
-        String newRecord = playerName + "|" + score + "|" + totalQuestions + "|" + 
+        String newRecord = playerName + "|" + score + "|" + correctCount + "|" + totalQuestions + "|" + 
                           System.currentTimeMillis();
         leaderboard.add(newRecord);
         
@@ -137,7 +137,14 @@ public class PoemDataUtil {
             String[] parts2 = r2.split("\\|");
             int score1 = Integer.parseInt(parts1[1]);
             int score2 = Integer.parseInt(parts2[1]);
-            return Integer.compare(score2, score1);
+            
+            if (score1 != score2) {
+                return Integer.compare(score2, score1);
+            }
+            
+            double accuracy1 = getAccuracyFromRecord(parts1);
+            double accuracy2 = getAccuracyFromRecord(parts2);
+            return Double.compare(accuracy2, accuracy1);
         });
         
         if (leaderboard.size() > 10) {
@@ -147,7 +154,47 @@ public class PoemDataUtil {
         return saveLeaderboard(leaderboard);
     }
     
-    public static boolean saveGameRecord(String playerName, int score, int totalQuestions, 
+    private static double getAccuracyFromRecord(String[] parts) {
+        int correctCount;
+        int totalQuestions;
+        
+        if (parts.length >= 5) {
+            correctCount = Integer.parseInt(parts[2]);
+            totalQuestions = Integer.parseInt(parts[3]);
+        } else if (parts.length >= 3) {
+            totalQuestions = Integer.parseInt(parts[2]);
+            correctCount = totalQuestions;
+        } else {
+            correctCount = 0;
+            totalQuestions = 1;
+        }
+        
+        return totalQuestions > 0 ? (double) correctCount / totalQuestions : 0;
+    }
+    
+    public static int[] parseLeaderboardRecord(String record) {
+        String[] parts = record.split("\\|");
+        int[] result = new int[3];
+        
+        if (parts.length >= 5) {
+            result[0] = Integer.parseInt(parts[1]);
+            result[1] = Integer.parseInt(parts[2]);
+            result[2] = Integer.parseInt(parts[3]);
+        } else if (parts.length >= 3) {
+            result[0] = Integer.parseInt(parts[1]);
+            result[2] = Integer.parseInt(parts[2]);
+            result[1] = result[2];
+        } else {
+            result[0] = 0;
+            result[1] = 0;
+            result[2] = 1;
+        }
+        
+        return result;
+    }
+    
+    public static boolean saveGameRecord(String playerName, int score, int correctCount, 
+                                         int totalQuestions, String difficulty,
                                          List<Poem> wrongPoems) {
         try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
                 new FileOutputStream(GAME_RECORDS_FILE, true), "UTF-8"))) {
@@ -155,7 +202,14 @@ public class PoemDataUtil {
             writer.newLine();
             writer.write("玩家: " + playerName);
             writer.newLine();
-            writer.write("得分: " + score + "/" + totalQuestions);
+            writer.write("得分: " + score + "分");
+            writer.newLine();
+            writer.write("答对: " + correctCount + "/" + totalQuestions);
+            writer.newLine();
+            double accuracy = totalQuestions > 0 ? (double) correctCount / totalQuestions * 100 : 0;
+            writer.write("正确率: " + String.format("%.1f%%", accuracy));
+            writer.newLine();
+            writer.write("难度: " + difficulty);
             writer.newLine();
             writer.write("时间: " + new java.util.Date());
             writer.newLine();
@@ -166,7 +220,7 @@ public class PoemDataUtil {
                 for (Poem poem : wrongPoems) {
                     writer.write("  题目: " + poem.getUpperLine());
                     writer.newLine();
-                    writer.write("  正确答案: " + poem.getLowerLine() + " (作者: " + poem.getAuthor() + ")");
+                    writer.write("  正确答案: " + poem.getLowerLine() + " (作者: " + poem.getAuthor() + ", 难度: " + poem.getDifficulty() + ")");
                     writer.newLine();
                 }
             }
